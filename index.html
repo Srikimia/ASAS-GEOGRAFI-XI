@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT ASAS Ganjil 2026/2027 - SMA Islam Terpadu Al Ishlah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            user-select: none; /* Mencegah seleksi teks mudah untuk menyalin soal */
+        }
+        /* Custom Scrollbar untuk Navigasi Soal */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         LOADING OVERLAY GLOBAL
+    ====================================================================== -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex-col items-center justify-center text-white p-4">
+        <div class="w-14 h-14 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p id="loadingText" class="text-lg font-semibold tracking-wide text-center">Memuat data...</p>
+        <p class="text-xs text-slate-300 mt-1 text-center">Mohon tunggu sebentar dan jangan tutup halaman ini</p>
+    </div>
+
+    <!-- =====================================================================
+         MODAL DIALOG KUSTOM (PENGGANTI ALERT & CONFIRM)
+    ====================================================================== -->
+    <div id="customModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-in">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modalIconContainer" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-amber-100 text-amber-600">
+                    <i id="modalIcon" class="fas fa-exclamation-triangle text-lg"></i>
+                </div>
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-800">Perhatian</h3>
+            </div>
+            <p id="modalMessage" class="text-sm text-slate-600 leading-relaxed mb-6">Pesan konfirmasi di sini.</p>
+            <div id="modalActions" class="flex justify-end gap-3">
+                <button id="modalCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                    Batal
+                </button>
+                <button id="modalConfirmBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         HALAMAN 1: LOGIN PESERTA UJIAN
+    ====================================================================== -->
+    <section id="loginSection" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-lg w-full overflow-hidden fade-in">
+            <!-- Header Kartu Login -->
+            <div class="bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 p-6 sm:p-8 text-white text-center relative">
+                <div class="w-20 h-20 bg-white rounded-2xl mx-auto mb-4 p-2 shadow-md flex items-center justify-center">
+                    <img src="https://iili.io/Ce8iqts.png" 
+                         alt="Logo SMA IT Al Ishlah" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/100x100/065f46/ffffff?text=AL+ISHLAH';"
+                         class="w-full h-full object-contain rounded-xl">
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">SMA Islam Terpadu Al Ishlah</h1>
+                <p class="text-emerald-100 text-xs sm:text-sm font-medium mt-1">Asesmen Sumatif Akhir Semester (ASAS) Ganjil 2026/2027</p>
+                <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-medium mt-3">
+                    <span>Kelas XI / Fase F</span>
+                    <span>•</span>
+                    <span>Waktu: 60 Menit</span>
+                </div>
+            </div>
+
+            <!-- Form Login -->
+            <div class="p-6 sm:p-8 space-y-5">
+                <div id="connectionStatusBanner" class="hidden rounded-xl p-3 text-xs flex items-center gap-2.5 bg-amber-50 text-amber-800 border border-amber-200">
+                    <i class="fas fa-info-circle text-amber-500 text-base shrink-0"></i>
+                    <span id="connectionStatusText">Menggunakan data simulasi lokal karena URL Google Apps Script belum dikonfigurasi.</span>
+                </div>
+
+                <!-- Kotak Pencarian & Pilihan Nama Siswa -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        1. Cari & Pilih Nama Peserta Ujian
+                    </label>
+                    <div class="relative mb-2">
+                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="studentSearchInput" placeholder="Ketik nama Anda untuk menyaring..." 
+                               class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                    </div>
+                    <select id="studentSelect" class="w-full p-3 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700">
+                        <option value="">-- Memuat Daftar Siswa... --</option>
+                    </select>
+                </div>
+
+                <!-- Pilihan Mata Pelajaran -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        2. Pilih Mata Pelajaran
+                    </label>
+                    <select id="subjectSelect" class="w-full p-3 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-700">
+                        <option value="Geografi">Geografi (Kelas XI / Fase F)</option>
+                    </select>
+                </div>
+
+                <!-- Tata Tertib Singkat -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
+                    <p class="font-bold text-slate-700 flex items-center gap-1.5">
+                        <i class="fas fa-shield-alt text-emerald-600"></i> Tata Tertib Ujian Berbasis Komputer:
+                    </p>
+                    <ul class="list-disc list-inside space-y-1 pl-1">
+                        <li>Berdoalah sebelum memulai mengerjakan soal.</li>
+                        <li>Dilarang berpindah tab, membuka aplikasi lain, atau keluar dari layar ujian (pelanggaran tercatat otomatis).</li>
+                        <li>Ujian hanya dapat dikerjakan <strong>1 (satu) kali</strong> untuk setiap mata pelajaran.</li>
+                    </ul>
+                </div>
+
+                <button id="startExamBtn" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <span>Mulai Ujian Sekarang</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         HALAMAN 2: RUANG UJIAN CBT
+    ====================================================================== -->
+    <section id="examSection" class="hidden flex-1 flex-col">
+        <!-- Top Navigation Bar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+                <!-- Identitas Sekolah & Mapel -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="https://iili.io/Ce8iqts.png" 
+                         alt="Logo" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/80x80/065f46/ffffff?text=AI';"
+                         class="w-10 h-10 sm:w-11 sm:h-11 object-contain rounded-xl border border-slate-100 p-1 shrink-0 bg-white">
+                    <div class="min-w-0">
+                        <h2 class="text-xs sm:text-sm font-bold text-slate-800 truncate">SMA Islam Terpadu Al Ishlah</h2>
+                        <p id="headerSubjectInfo" class="text-[11px] sm:text-xs text-emerald-700 font-semibold truncate">Geografi • Kelas XI / Fase F</p>
+                        <p id="headerStudentName" class="text-[11px] text-slate-500 truncate">Peserta: -</p>
+                    </div>
+                </div>
+
+                <!-- Timer & Info Pelanggaran -->
+                <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                    <div id="tabViolationBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold" title="Jumlah perpindahan tab terdeteksi">
+                        <i class="fas fa-eye-slash"></i>
+                        <span>Pindah Tab: <strong id="violationCountDisplay">0</strong></span>
+                    </div>
+
+                    <div id="timerBox" class="flex items-center gap-2 bg-slate-900 text-white px-3.5 sm:px-4 py-2 rounded-xl shadow-inner">
+                        <i class="far fa-clock text-emerald-400 text-sm sm:text-base"></i>
+                        <div class="text-right">
+                            <span class="block text-[9px] uppercase tracking-wider text-slate-400 leading-none">Sisa Waktu</span>
+                            <span id="timerDisplay" class="font-mono text-sm sm:text-lg font-bold tracking-wider">60:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama Ujian -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Kolom Kiri: Area Soal (8 Kolom di Desktop) -->
+            <div class="lg:col-span-8 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-8 flex flex-col justify-between min-h-[460px]">
+                <div>
+                    <!-- Header Nomor & Tipe Soal -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="bg-emerald-600 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl">
+                                Soal No. <span id="currentQuestionNum">1</span>
+                            </span>
+                            <span id="questionTypeBadge" class="bg-slate-100 text-slate-600 text-xs font-semibold px-3 py-1.5 rounded-xl">
+                                Pilihan Ganda
+                            </span>
+                        </div>
+                        <span class="text-xs text-slate-400 font-medium">
+                            Total <span id="totalQuestionsCount">0</span> Butir Soal
+                        </span>
+                    </div>
+
+                    <!-- Teks Pertanyaan & Gambar Opsional -->
+                    <div id="questionContentArea" class="space-y-4">
+                        <div id="questionStimulus" class="hidden bg-slate-50 border-l-4 border-emerald-500 p-4 rounded-r-xl text-sm text-slate-700 leading-relaxed"></div>
+                        <div id="questionImageContainer" class="hidden">
+                            <img id="questionImage" src="" alt="Ilustrasi Soal" class="max-h-64 rounded-2xl border border-slate-200 mx-auto object-contain bg-white p-1">
+                        </div>
+                        <p id="questionText" class="text-base sm:text-lg font-medium text-slate-800 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Area Input Jawaban Dinamis (PG, PG Kompleks, B/S, Menjodohkan, Isian, Uraian) -->
+                    <div id="answerOptionsArea" class="mt-6 space-y-3">
+                        <!-- Dirender melalui JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Navigasi Bawah (Sebelumnya, Ragu-ragu, Selanjutnya) -->
+                <div class="pt-6 mt-8 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <button id="prevBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-semibold text-sm flex items-center gap-2 transition">
+                        <i class="fas fa-chevron-left"></i>
+                        <span>Sebelumnya</span>
+                    </button>
+
+                    <label class="cursor-pointer select-none flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm transition">
+                        <input type="checkbox" id="doubtCheckbox" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                        <span>Ragu-ragu</span>
+                    </label>
+
+                    <button id="nextBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition">
+                        <span>Selanjutnya</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Navigasi Nomor Soal & Tombol Kumpulkan (4 Kolom di Desktop) -->
+            <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fas fa-th text-emerald-600"></i>
+                            <span>Navigasi Nomor Soal</span>
+                        </h3>
+                        <span id="answeredSummaryText" class="text-xs font-semibold text-slate-500">0/0 Dijawab</span>
+                    </div>
+
+                    <!-- Grid Nomor Soal -->
+                    <div id="questionNavGrid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- Tombol nomor dirender di sini -->
+                    </div>
+
+                    <!-- Legenda Warna -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px] text-slate-600">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3.5 h-3.5 rounded-md bg-emerald-500 inline-block shrink-0"></span>
+                            <span>Terjawab</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3.5 h-3.5 rounded-md bg-amber-400 inline-block shrink-0"></span>
+                            <span>Ragu-ragu</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3.5 h-3.5 rounded-md bg-slate-200 inline-block shrink-0"></span>
+                            <span>Kosong</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Kumpulkan Ujian -->
+                    <button id="submitExamBtn" class="w-full mt-6 py-3.5 px-5 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-lg shadow-rose-600/20 transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fas fa-paper-plane"></i>
+                        <span>Kumpulkan Ujian</span>
+                    </button>
+                </div>
+            </aside>
+        </main>
+    </section>
+
+    <!-- =====================================================================
+         HALAMAN 3: BUKTI SELESAI UJIAN (TANPA MENAMPILKAN SKOR)
+    ====================================================================== -->
+    <section id="finishSection" class="hidden flex-1 items-center justify-center p-4 sm:p-6">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-lg w-full p-6 sm:p-10 text-center fade-in">
+            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
+                <i class="fas fa-check-circle text-4xl"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-800">Ujian Berhasil Dikumpulkan!</h2>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Terima kasih telah mengikuti <strong>Asesmen Sumatif Akhir Semester (ASAS) Ganjil 2026/2027</strong>. Jawaban Anda telah terkirim dan tersimpan dengan aman di server sekolah.
+            </p>
+
+            <!-- Kartu Bukti Pengumpulan -->
+            <div class="bg-slate-50 rounded-2xl p-5 mt-6 text-left border border-slate-200/80 space-y-2.5 text-xs sm:text-sm">
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                    <span class="text-slate-500">Nama Peserta</span>
+                    <span id="receiptName" class="font-bold text-slate-800">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                    <span class="text-slate-500">Mata Pelajaran</span>
+                    <span id="receiptSubject" class="font-bold text-slate-800">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                    <span class="text-slate-500">Waktu Selesai</span>
+                    <span id="receiptTimestamp" class="font-semibold text-slate-700">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60">
+                    <span class="text-slate-500">Durasi Pengerjaan</span>
+                    <span id="receiptDuration" class="font-semibold text-slate-700">-</span>
+                </div>
+                <div class="flex justify-between py-1">
+                    <span class="text-slate-500">Status Server</span>
+                    <span id="receiptSyncStatus" class="font-bold text-emerald-600 flex items-center gap-1">
+                        <i class="fas fa-cloud-check"></i> Tersimpan di Spreadsheet
+                    </span>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="mt-7 w-full py-3 px-5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-sm transition">
+                Kembali ke Halaman Awal
+            </button>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         JAVASCRIPT LOGIC & BANK SOAL
+    ====================================================================== -->
+    <script>
+        /**
+         * KONFIGURASI BACKEND GOOGLE APPS SCRIPT
+         * Terhubung langsung ke Web App GAS SMA Islam Terpadu Al Ishlah.
+         */
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxDr8dlOx2cKI6tZIaJ7SqdSAItTLeZevyvsEp9EOtFi15P6sasilCWj83aFfovJGjq/exec";
+
+        // Pengaturan Umum Ujian
+        const EXAM_CONFIG = {
+            schoolName: "SMA Islam Terpadu Al Ishlah",
+            examTitle: "Asesmen Sumatif Akhir Semester (ASAS) Ganjil 2026/2027",
+            gradePhase: "Kelas XI / Fase F",
+            defaultSubject: "Geografi",
+            durationMinutes: 60
+        };
+
+        /**
+         * BANK SOAL ASAS GANJIL 2026/2027 - GEOGRAFI KELAS XI / FASE F
+         * Diekstrak lengkap dari dokumen soal geografi XI ganjil 2026.docx (25 Butir Soal)
+         * Terdiri dari:
+         * - Nomor 1 s.d. 15 : Pilihan Ganda Tunggal (15 soal @ 4 poin = 60 poin)
+         * - Nomor 16 s.d. 20: Pilihan Ganda Kompleks (5 soal @ 4 poin = 20 poin)
+         * - Nomor 21 s.d. 25: Benar / Salah Majemuk (5 soal @ 4 poin = 20 poin)
+         * Total Skor Maksimal = 100 Poin
+         */
+        const BANK_SOAL = [
+            {
+                id: "GEO-01",
+                type: "pg",
+                question: "Letak astronomis Indonesia berada pada 6° LU - 11° LS dan 95° BT - 141° BT. Dampak geostrategis paling signifikan dari rentang garis bujur tersebut terhadap aktivitas perdagangan dan transportasi maritim nasional adalah...",
+                options: [
+                    { key: "A", text: "Keanekaragaman hayati laut tinggi akibat penetrasi cahaya matahari yang optimal" },
+                    { key: "B", text: "Pergantian arah angin muson setiap 6 bulan sekali yang mempengaruhi pelayaran" },
+                    { key: "C", text: "Terbentuknya jalur pertemuan lempeng tektonik aktif di wilayah perairan timur" },
+                    { key: "D", text: "Tingginya intensitas curah hujan konvektif sepanjang tahun di jalur pelayaran" },
+                    { key: "E", text: "Pembagian tiga zona waktu yang memerlukan sinkronisasi jadwal logistik pelabuhan" }
+                ],
+                answerKey: "E",
+                weight: 4
+            },
+            {
+                id: "GEO-02",
+                type: "pg",
+                question: "Indonesia terletak di antara Benua Asia dan Australia serta di antara Samudera Hindia dan Samudera Pasifik. Dalam perspektif geoekonomi global, posisi silang tersebut memberikan keuntungan utama bagi Indonesia berupa…",
+                options: [
+                    { key: "A", text: "Bebasnya wilayah perairan nasional dari potensi sengketa batas maritim dengan negara tetangga" },
+                    { key: "B", text: "Tingginya cadangan mineral logam berat akibat pertemuan dua samudera besar" },
+                    { key: "C", text: "Terbentuknya iklim subtropis musiman yang mendukung pertanian gandum skala ekspor" },
+                    { key: "D", text: "Dominasi penuh atas seluruh rute penerbangan komersial lintas belahan bumi utara dan selatan" },
+                    { key: "E", text: "Peluang menjadi pusat transshipment dan hubungan logistik perdagangan maritim internasional" }
+                ],
+                answerKey: "E",
+                weight: 4
+            },
+            {
+                id: "GEO-03",
+                type: "pg",
+                stimulus: "Pertemuan lempeng tektonik di wilayah Indonesia tidak hanya memicu aktivitas seismik dan vulkanik, tetapi juga membentuk cekungan sedimen serta proses mineralisasi di kerak bumi. Sumber daya alam ini menumbuhkan rasa syukur (syukr) yang diwujudkan melalui pengelolaan amanah (amanah), pencegahan kerusakan (fasad), serta pemanfaatan secara adil dan berkelanjutan (mizan dan kemaslahatan umat).",
+                question: "Keuntungan strategis yang dirasakan Indonesia dari fenomena geologis tersebut dalam bidang ekonomi dan energi adalah...",
+                options: [
+                    { key: "A", text: "Terbebasnya seluruh wilayah kepulauan Indonesia dari ancaman tsunami dan likuefaksi" },
+                    { key: "B", text: "Melimpahnya potensi sumber daya mineral logam, minyak bumi, gas alam, serta energi panas bumi (geothermal)" },
+                    { key: "C", text: "Terbentuknya iklim tropis dengan curah hujan tinggi sepanjang tahun di seluruh pulau" },
+                    { key: "D", text: "Menjadikan Indonesia sebagai jalur transit pelayaran utama antara Benua Asia dan Australia" },
+                    { key: "E", text: "Terbaginya wilayah Indonesia ke dalam tiga zona waktu yang berbeda secara merata" }
+                ],
+                answerKey: "B",
+                weight: 4
+            },
+            {
+                id: "GEO-04",
+                type: "pg",
+                stimulus: "Indonesia merupakan negara yang memiliki posisi strategis sehingga menjadi poros maritim dunia. Posisi unggul ini dipahami sebagai anugerah yang menuntut sikap syukur melalui amanah pengelolaan laut, keadilan distribusi manfaat ('adl), keseimbangan ekologis (mizan), serta pencegahan kerusakan (fasad) di wilayah pesisir dan laut.",
+                question: "Salah satu upaya yang dapat dilakukan oleh Indonesia untuk memanfaatkan peluang tersebut adalah…",
+                options: [
+                    { key: "A", text: "Melakukan monopoli dengan negara sesama maritim" },
+                    { key: "B", text: "Melarang kapal-kapal negara lain melintasi perairan Indonesia" },
+                    { key: "C", text: "Memberlakukan pajak tinggi untuk kapal yang melintas" },
+                    { key: "D", text: "Membangun pelabuhan bagi kapal yang transit" },
+                    { key: "E", text: "Membuat kapal pesiar sebagai wisata bagi turis" }
+                ],
+                answerKey: "D",
+                weight: 4
+            },
+            {
+                id: "GEO-05",
+                type: "pg",
+                stimulus: "Keteraturan waktu dan perbedaan zona ini menumbuhkan rasa syukur atas ketertiban alam ciptaan Allah, kedisiplinan menunaikan kewajiban tepat waktu sesuai jadwal setempat, serta sikap saling menghargai dan bertoleransi antarwarga lintas wilayah waktu. Salah satu pengaruh letak astronomis bagi Indonesia adalah terbaginya tiga daerah waktu yakni WIB, WIT dan WITA.",
+                question: "Salah satu provinsi di Indonesia yang termasuk ke dalam wilayah WIT adalah…",
+                options: [
+                    { key: "A", text: "Nusa Tenggara Barat" },
+                    { key: "B", text: "Maluku dan Papua" },
+                    { key: "C", text: "Sumatera Selatan" },
+                    { key: "D", text: "Sulawesi Utara" },
+                    { key: "E", text: "Kalimantan Tengah" }
+                ],
+                answerKey: "B",
+                weight: 4
+            },
+            {
+                id: "GEO-06",
+                type: "pg",
+                question: "Dalam rangka menghadiri sebuah rapat kerja, Pak Handoyo berangkat dari Kota Medan pukul 07.30 menuju Kabupaten Sorong dengan menempuh perjalanan selama lima jam. Pak Handoyo tiba di Kabupaten Sorong pada pukul…",
+                options: [
+                    { key: "A", text: "15.30" },
+                    { key: "B", text: "14.30" },
+                    { key: "C", text: "13.30" },
+                    { key: "D", text: "16.30" },
+                    { key: "E", text: "12.30" }
+                ],
+                answerKey: "B", // 07.30 WIB + 5 jam = 12.30 WIB -> Sorong (WIT, +2 jam dari WIB) = 14.30 WIT
+                weight: 4
+            },
+            {
+                id: "GEO-07",
+                type: "pg",
+                stimulus: "Keteraturan sistem koordinat dan pembagian ruang bumi ini menumbuhkan rasa syukur atas ketertiban ciptaan Allah, amanah dalam menentukan arah kiblat, waktu ibadah, dan navigasi secara akurat, serta kesadaran bahwa seluruh manusia berada pada satu bumi yang sama sehingga perlu saling menghargai dan menjaga keseimbangan alam.",
+                question: "Garis khayal yang membagi secara vertikal dan menghubungkan kutub utara dengan kutub selatan disebut garis…",
+                options: [
+                    { key: "A", text: "Garis bujur" },
+                    { key: "B", text: "Garis lintang" },
+                    { key: "C", text: "Garis Wallace" },
+                    { key: "D", text: "Garis Weber" },
+                    { key: "E", text: "Garis ekuator" }
+                ],
+                answerKey: "A",
+                weight: 4
+            },
+            {
+                id: "GEO-08",
+                type: "pg",
+                stimulus: "Setiap daerah di Indonesia memiliki segala potensi alam dan budayanya masing-masing, salah satunya adalah potensi pariwisata. Objek wisata menawarkan berbagai keunikan daerah, tidak terkecuali hewan dan tumbuhan endemik daerah tersebut. Objek wisata tersebut tentu berdampak pada peningkatan perekonomian daerah sekitar. Namun tidak jarang pula kita menjumpai banyaknya objek wisata yang justru mengganggu kelestarian serta habitat hewan dan tumbuhan endemik tersebut.",
+                question: "Upaya konservasi yang dapat dilakukan untuk tetap menjaga kelestarian flora dan fauna endemik adalah…",
+                options: [
+                    { key: "A", text: "Memaksimalkan pelayanan dan pembuatan cendera mata dari objek wisata tersebut" },
+                    { key: "B", text: "Meningkatkan nilai estetik dalam lingkungan objek wisata tersebut" },
+                    { key: "C", text: "Mengurangi jumlah wisatawan per hari" },
+                    { key: "D", text: "Memilih dan menggunakan strategi pemasaran yang baik" },
+                    { key: "E", text: "Merancang sistem pengelolaan dan perawatan lingkungan" }
+                ],
+                answerKey: "E",
+                weight: 4
+            },
+            {
+                id: "GEO-09",
+                type: "pg",
+                stimulus: "Ketangguhan tumbuhan di kondisi ekstrem ini menumbuhkan rasa syukur atas kebijaksanaan penciptaan, amanah dalam menjaga kelestarian ekosistem rentan kekeringan, serta kesabaran dan ketahanan dalam menghadapi keterbatasan.",
+                question: "Jenis tumbuhan yang mampu hidup di daerah yang curah hujannya sangat rendah dan tingginya intensitas penyinaran matahari adalah…",
+                options: [
+                    { key: "A", text: "Teh" },
+                    { key: "B", text: "Pinus" },
+                    { key: "C", text: "Kaktus" },
+                    { key: "D", text: "Lumut" },
+                    { key: "E", text: "Cemara" }
+                ],
+                answerKey: "C",
+                weight: 4
+            },
+            {
+                id: "GEO-10",
+                type: "pg",
+                question: "Keragaman hayati yang dimiliki oleh Indonesia sangatlah besar. Dengan tingginya jumlah keanekaragaman hayati yang dimiliki oleh Indonesia, peran yang dapat dilakukan oleh manusia dalam upaya pelestariannya adalah…",
+                options: [
+                    { key: "A", text: "Memaksimalkan pemeliharaan fauna di kebun binatang" },
+                    { key: "B", text: "Melakukan pengawasan ketat terhadap kelestarian habitat" },
+                    { key: "C", text: "Membangun infrastruktur penangkaran" },
+                    { key: "D", text: "Melakukan promosi kekayaan satwa Indonesia ke dunia luar" },
+                    { key: "E", text: "Melakukan pemantauan terhadap jumlah populasi flora dan fauna" }
+                ],
+                answerKey: "B",
+                weight: 4
+            },
+            {
+                id: "GEO-11",
+                type: "pg",
+                stimulus: "Cagar alam menjaga keaslian ekosistem dan keanekaragaman hayati secara alami, sedangkan suaka margasatwa memfokuskan perlindungan pada kelangsungan hidup dan habitat satwa tertentu mewujudkan sikap amanah menjaga makhluk hidup sebagai sesama ciptaan.",
+                question: "Upaya yang dilakukan oleh pemerintah Indonesia dalam membangun cagar alam dan suaka margasatwa memiliki tujuan untuk…",
+                options: [
+                    { key: "A", text: "Melindungi flora dan fauna agar terhindar dari kepunahan" },
+                    { key: "B", text: "Melakukan konservasi dan proteksi terhadap lahan potensial" },
+                    { key: "C", text: "Melindungi lahan-lahan yang kritis" },
+                    { key: "D", text: "Melindungi lingkungan alam dari dampak buruk polusi" },
+                    { key: "E", text: "Melindungi satwa tertentu dari ancaman kepunahan" }
+                ],
+                answerKey: "A",
+                weight: 4
+            },
+            {
+                id: "GEO-12",
+                type: "pg",
+                stimulus: "Semakin tahun, kondisi hutan di Pulau Kalimantan semakin memprihatinkan. Jumlah hutan semakin berkurang, padahal dulunya Pulau Kalimantan dikenal sebagai paru-paru dunia. Kerusakan hutan akibat eksploitasi berlebih atau kelalaian dipahami sebagai fasad (kerusakan di muka bumi) yang bertentangan dengan amanah kekhalifahan, syukur atas nikmat alam, serta prinsip menjaga keseimbangan (mizan).",
+                question: "Dampak yang dapat dirasakan dari berkurangnya jumlah hutan di Pulau Kalimantan adalah…",
+                options: [
+                    { key: "A", text: "Kualitas SDM dan biaya hidup akan semakin meningkat" },
+                    { key: "B", text: "Jumlah dan habitat orangutan akan semakin menurun" },
+                    { key: "C", text: "Penduduk Pulau Kalimantan semakin bertambah" },
+                    { key: "D", text: "Pembangunan fasilitas dan sarana umum semakin meningkat" },
+                    { key: "E", text: "Adanya eksploitasi berlebihan dalam pembukaan lahan tambang" }
+                ],
+                answerKey: "B",
+                weight: 4
+            },
+            {
+                id: "GEO-13",
+                type: "pg",
+                stimulus: "Perhatikan gambar peta persebaran fauna dunia berikut! Batas-batas geografis alami seperti Selat Bering dan Tanah Genting Panama menjadi bukti bahwa persebaran makhluk hidup di muka bumi diatur secara terukur (QS. Al-Qamar: 49).",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Zoogeographic_regions.png/640px-Zoogeographic_regions.png",
+                question: "Wilayah Asia Tenggara/Selatan yang ditunjuk pada peta persebaran fauna dunia tersebut merupakan wilayah persebaran fauna bagian…",
+                options: [
+                    { key: "A", text: "Neartik" },
+                    { key: "B", text: "Paleartik" },
+                    { key: "C", text: "Oriental" },
+                    { key: "D", text: "Australis" },
+                    { key: "E", text: "Ethiopia" }
+                ],
+                answerKey: "C",
+                weight: 4
+            },
+            {
+                id: "GEO-14",
+                type: "pg",
+                stimulus: "Kehidupan manusia tidak pernah terlepas dari keberadaan alam di sekitarnya. Di antara seluruh unsur penyusun ekosistem, flora (dunia tumbuhan) dan fauna (dunia hewan) memegang arti yang sangat mendasar bagi keberlangsungan hidup di Bumi. Keduanya bukan sekadar penghuni alam yang melengkapi pemandangan, melainkan pilar utama yang menjaga stabilitas lingkungan sekaligus memenuhi berbagai kebutuhan dasar manusia.",
+                question: "Berikut arti penting flora dan fauna bagi kehidupan, kecuali…",
+                options: [
+                    { key: "A", text: "Sumber bahan makanan" },
+                    { key: "B", text: "Sumber daya ekonomi" },
+                    { key: "C", text: "Sumber bahan obat" },
+                    { key: "D", text: "Penghambat kemajuan pembangunan" },
+                    { key: "E", text: "Menjaga keseimbangan ekosistem" }
+                ],
+                answerKey: "D",
+                weight: 4
+            },
+            {
+                id: "GEO-15",
+                type: "pg",
+                stimulus: "Zona fauna Paleartik merupakan kawasan biogeografi terluas di dunia. Wilayah ini mencakup sebagian besar benua Eropa, sebagian besar Asia di utara Pegunungan Himalaya, Jepang, Islandia, serta bagian utara Afrika di utara Gurun Sahara. Kawasan Paleartik menjadi habitat bagi sejumlah satwa endemik yang terancam punah akibat penyempitan habitat dan perburuan. Islam mewajibkan manusia memelihara keseimbangan (mizan) dan melarang keras perusakan ekosistem yang berujung pada punahnya suatu spesies (QS. Al-A'raf: 56 dan QS. Ar-Rum: 41).",
+                question: "Berikut ini yang merupakan fauna khas zona Paleartik (Lynx Eurasia / Panda Raksasa) adalah…",
+                options: [
+                    {
+                        key: "A",
+                        text: "Lynx Eurasia (Kucing Hutan Eropa-Siberia)",
+                        image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Lynx_lynx2.jpg/320px-Lynx_lynx2.jpg"
+                    },
+                    {
+                        key: "B",
+                        text: "Zebra Sabana (Zona Ethiopian)",
+                        image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Plains_Zebra_Equus_quagga.jpg/320px-Plains_Zebra_Equus_quagga.jpg"
+                    },
+                    {
+                        key: "C",
+                        text: "Kudanil Afrika (Zona Ethiopian)",
+                        image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Hippo_memphis.jpg/320px-Hippo_memphis.jpg"
+                    },
+                    {
+                        key: "D",
+                        text: "Kanguru Merah (Zona Australis)",
+                        image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Kangaroo_Australia_01_11_2008_-_retouch.jpg/320px-Kangaroo_Australia_01_11_2008_-_retouch.jpg"
+                    }
+                ],
+                answerKey: "A",
+                weight: 4
+            },
+            {
+                id: "GEO-16",
+                type: "pg_kompleks",
+                stimulus: "Perhatikan pernyataan berikut ini!\n1) Kelembapan udara rendah\n2) Curah hujan sedikit dengan waktu yang singkat\n3) Variasi suhu udara yang rendah\n4) Sinar matahari yang terik\n5) Tekanan udara rendah",
+                question: "Berdasarkan pernyataan di atas, pilihlah pernyataan yang termasuk ciri iklim dataran tinggi! (Pilih semua jawaban yang benar)",
+                options: [
+                    { key: "1", text: "1) Kelembapan udara rendah" },
+                    { key: "2", text: "2) Curah hujan sedikit dengan waktu yang singkat" },
+                    { key: "3", text: "3) Variasi suhu udara yang rendah" },
+                    { key: "4", text: "4) Sinar matahari yang terik" },
+                    { key: "5", text: "5) Tekanan udara rendah" }
+                ],
+                answerKey: ["1", "5"], // Di dataran tinggi tekanan udara rendah dan kelembapan udara rendah
+                weight: 4
+            },
+            {
+                id: "GEO-17",
+                type: "pg_kompleks",
+                stimulus: "Kehidupan di Bumi bergantung pada jalinan hubungan yang saling menguatkan antara makhluk hidup dan lingkungannya. Di dalam sistem kehidupan tersebut, flora (dunia tumbuhan) dan fauna (dunia hewan) bukan sekadar pelengkap pemandangan alam, melainkan penopang utama keberlangsungan hidup manusia. Ketika salah satu komponen terganggu atau punah, keseimbangan ekosistem akan goyah dan dampaknya pada akhirnya dirasakan oleh manusia.",
+                question: "Berikut ini yang merupakan manfaat flora dan fauna bagi kehidupan adalah… (Pilih semua jawaban yang benar)",
+                options: [
+                    { key: "A", text: "Menjaga Keseimbangan Ekologis" },
+                    { key: "B", text: "Pencemar sumber air dan udara alami" },
+                    { key: "C", text: "Nilai Estetika" },
+                    { key: "D", text: "Mengembangkan Ekonomi" },
+                    { key: "E", text: "Sumber ketergantungan mutlak" }
+                ],
+                answerKey: ["A", "C", "D"],
+                weight: 4
+            },
+            {
+                id: "GEO-18",
+                type: "pg_kompleks",
+                stimulus: "Letak astronomis adalah posisi suatu wilayah berdasarkan garis lintang dan garis bujur pada peta. Garis lintang menentukan sudut datang sinar matahari serta pembagian iklim matahari di Bumi, sedangkan garis bujur menentukan perbedaan waktu berdasarkan meridian acuan. Kombinasi keduanya membentuk ciri fisik, iklim, pola aktivitas masyarakat, serta keanekaragaman hayati di suatu wilayah.",
+                question: "Pengaruh letak astronomis Indonesia adalah… (Pilih semua jawaban yang benar)",
+                options: [
+                    { key: "A", text: "Pergantian angin muson" },
+                    { key: "B", text: "Pembagian zona waktu" },
+                    { key: "C", text: "Dilalui garis khatulistiwa (beriklim tropis)" },
+                    { key: "D", text: "Pergeseran lempeng" },
+                    { key: "E", text: "Menimbulkan patahan" }
+                ],
+                answerKey: ["B", "C"],
+                weight: 4
+            },
+            {
+                id: "GEO-19",
+                type: "pg_kompleks",
+                stimulus: "Perhatikan beberapa sumber daya alam berikut!\n1) Air\n2) Tumbuhan\n3) Matahari\n4) Udara\n5) Hewan\n\nMembiasakan sikap qana'ah dan hemat: Menggunakan sumber daya abiotik sesuai kebutuhan nyata, bukan sekadar mengikuti gaya hidup konsumtif.",
+                question: "Berdasarkan daftar di atas, yang merupakan contoh sumber daya alam abiotik adalah… (Pilih semua jawaban yang benar)",
+                options: [
+                    { key: "1", text: "1) Air" },
+                    { key: "2", text: "2) Tumbuhan" },
+                    { key: "3", text: "3) Matahari" },
+                    { key: "4", text: "4) Udara" },
+                    { key: "5", text: "5) Hewan" }
+                ],
+                answerKey: ["1", "3", "4"],
+                weight: 4
+            },
+            {
+                id: "GEO-20",
+                type: "pg_kompleks",
+                stimulus: "Dalam perspektif Islam, sumber daya terbarukan merupakan nikmat dan amanah dari Allah SWT yang harus dikelola secara seimbang (mizan), hemat, dan berkelanjutan agar kebermanfaatannya terus mengalir.",
+                question: "Berikut ini yang termasuk sumber daya alam yang dapat diperbaharui adalah… (Pilih semua jawaban yang benar)",
+                options: [
+                    { key: "A", text: "Udara" },
+                    { key: "B", text: "Tanah" },
+                    { key: "C", text: "Bensin" },
+                    { key: "D", text: "Emas" },
+                    { key: "E", text: "Batubara" }
+                ],
+                answerKey: ["A", "B"],
+                weight: 4
+            },
+            {
+                id: "GEO-21",
+                type: "benar_salah",
+                stimulus: "Wilayah-wilayah di dunia pada sekitar tahun 1500 menunjukkan hubungan erat antara kondisi geografis, termasuk bioma dan iklim, dengan cara manusia memenuhi kebutuhan hidupnya. Aktivitas agraris berkembang pesat di kawasan tropis dengan tanah subur dan curah hujan tinggi, seperti Asia Tenggara, termasuk Nusantara (kini Indonesia), yang dikelilingi oleh hutan hujan tropis. Masyarakat di kepulauan Indonesia mengembangkan sistem pertanian padi sawah, perkebunan rempah-rempah, dan pemanfaatan hasil hutan sebagai bagian dari strategi adaptasi terhadap lingkungannya.",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/World_1500_CE_subsistence.png/640px-World_1500_CE_subsistence.png",
+                question: "Tentukan fakta berikut BENAR atau SALAH terkait kondisi manfaat flora dan fauna terhadap aktivitas manusia pada masa lalu!",
+                statements: [
+                    { id: "S1", text: "Wilayah tropis telah mengembangkan pertanian menetap karena curah hujan tinggi." },
+                    { id: "S2", text: "Wilayah lingkar kutub menjadi pusat kelompok berburu dan meramu." },
+                    { id: "S3", text: "Kelompok masyarakat di lintang sedang cenderung berburu berdasarkan musim." }
+                ],
+                answerKey: {
+                    S1: "Benar",
+                    S2: "Benar",
+                    S3: "Benar"
+                },
+                weight: 4
+            },
+            {
+                id: "GEO-22",
+                type: "benar_salah",
+                stimulus: "Interaksi antarbangsa yang luas sejalan dengan prinsip ta'aruf (saling mengenal dan bekerja sama dalam kebaikan), tasamuh (toleransi dan sikap menghargai perbedaan), serta 'adl (keadilan dalam bermuamalah dan berdagang).",
+                question: "Tentukan pernyataan BENAR atau SALAH berikut terkait posisi strategis Indonesia!",
+                statements: [
+                    { id: "S1", text: "Secara geografis, Indonesia terletak di antara Benua Asia dan Australia serta Samudera Hindia dan Pasifik." },
+                    { id: "S2", text: "Secara astronomis, seluruh wilayah Indonesia terletak di belahan bumi utara dan memiliki iklim subtropis." },
+                    { id: "S3", text: "Secara geologis, pertemuan lempeng tektonik di wilayah Indonesia berkontribusi terhadap potensi energi panas bumi sekaligus kerawanan gempa bumi dan erupsi." }
+                ],
+                answerKey: {
+                    S1: "Benar",
+                    S2: "Salah",
+                    S3: "Benar"
+                },
+                weight: 4
+            },
+            {
+                id: "GEO-23",
+                type: "benar_salah",
+                stimulus: "Pengelolaan sumber daya alam (SDA) berarti menanamkan prinsip tauhid, amanah, dan etika lingkungan ke dalam sikap, cara berpikir, serta kebiasaan sehari-hari saat memanfaatkan alam. Dalam pandangan Islam, alam dan seluruh isinya adalah ciptaan Allah SWT sekaligus amanah bagi manusia sebagai khalifah fil ard (pengelola dan pemelihara Bumi), bukan sekadar objek eksploitasi tanpa batas.",
+                question: "Tentukan pernyataan BENAR atau SALAH berikut terkait sumber daya alam!",
+                statements: [
+                    { id: "S1", text: "Air sungai, cahaya matahari dan batu kapur termasuk komponen sumber daya alam abiotik." },
+                    { id: "S2", text: "Hutan dan ikan laut tergolong sumber daya alam yang dapat diperbaharui selama pemanfaatannya tidak melampaui daya pulihnya." },
+                    { id: "S3", text: "Batubara dan minyak bumi terbentuk kembali dalam hitungan bulan sehingga aman dieksploitasi tanpa batas." }
+                ],
+                answerKey: {
+                    S1: "Benar",
+                    S2: "Benar",
+                    S3: "Salah"
+                },
+                weight: 4
+            },
+            {
+                id: "GEO-24",
+                type: "benar_salah",
+                question: "Tentukan pernyataan BENAR atau SALAH berikut terkait keragaman hayati!",
+                statements: [
+                    { id: "S1", text: "Variasi warna bunga mawar dalam satu spesies yang sama menunjukkan keanekaragaman hayati tingkat gen." },
+                    { id: "S2", text: "Komodo dan anoa merupakan contoh fauna endemik yang hanya ditemukan secara alami di wilayah Indonesia." },
+                    { id: "S3", text: "Kawasan Wallacea memisahkan fauna tipe Asiatis dan Australis dengan spesies peralihan khas seperti maleo dan babirusa." }
+                ],
+                answerKey: {
+                    S1: "Benar",
+                    S2: "Benar",
+                    S3: "Benar"
+                },
+                weight: 4
+            },
+            {
+                id: "GEO-25",
+                type: "benar_salah",
+                question: "Tentukan pernyataan BENAR atau SALAH berikut terkait persebaran flora dan fauna menurut Alfred Russel Wallace!",
+                statements: [
+                    { id: "S1", text: "Zona neotropik terdapat hutan hujan tropis, padang rumput, dan gurun." },
+                    { id: "S2", text: "Zona australis terdapat gurun, hutan tropis, hutan gugur beriklim sedang, dan hutan hujan beriklim sedang." },
+                    { id: "S3", text: "Contoh fauna zona oriental adalah kanguru, panda dan pinguin." }
+                ],
+                answerKey: {
+                    S1: "Benar",
+                    S2: "Benar",
+                    S3: "Salah"
+                },
+                weight: 4
+            }
+        ];
+
+        // Data Fallback jika GAS_URL belum diisi atau gagal dihubungi
+        const FALLBACK_STUDENTS = [
+            "Ahmad Fauzan Al-Farisi",
+            "Aisyah Putri Ramadhani",
+            "Muhammad Rizky Pratama",
+            "Nabila Khairunnisa",
+            "Zaidan Abdurrahman",
+            "Fatimah Az-Zahra"
+        ];
+        const FALLBACK_SUBJECTS = ["Geografi"];
+
+        /**
+         * STATE APLIKASI
+         */
+        let state = {
+            students: [],
+            subjects: [],
+            submittedRecords: [], // Menyimpan pasangan {nama, mapel} dari server GAS
+            currentStudent: "",
+            currentSubject: "",
+// ... existing code ... -->
+                const data = await response.json();
+                // Mendukung berbagai kemungkinan struktur JSON dari GAS
+                state.students = Array.isArray(data.daftarSiswa) ? data.daftarSiswa : (Array.isArray(data.siswa) ? data.siswa : FALLBACK_STUDENTS);
+                state.subjects = Array.isArray(data.daftarMapel) ? data.daftarMapel : (Array.isArray(data.mapel) ? data.mapel : FALLBACK_SUBJECTS);
+                state.submittedRecords = Array.isArray(data.sudahUjian) ? data.sudahUjian : [];
+            } catch (error) {
+                console.warn("Menggunakan data fallback lokal:", error.message);
+// ... existing code ... -->
+            // Validasi apakah siswa sudah pernah mengumpulkan mapel ini (baik di perangkat lokal maupun di server Spreadsheet)
+            const alreadySubmittedLocal = localStorage.getItem(getSubmittedFlagKey(selectedStudent, selectedSubject)) === "true";
+            const alreadySubmittedServer = state.submittedRecords.some(rec =>
+                String(rec.nama).trim().toLowerCase() === selectedStudent.trim().toLowerCase() &&
+                String(rec.mapel).trim().toLowerCase() === selectedSubject.trim().toLowerCase()
+            );
+
+            if (alreadySubmittedLocal || alreadySubmittedServer) {
+                showModal({
+                    title: "Akses Ditolak",
+                    message: `Peserta atas nama <strong>${selectedStudent}</strong> sudah mengumpulkan ujian untuk mata pelajaran <strong>${selectedSubject}</strong> dan tidak dapat mengerjakan ulang.`,
+                    type: "danger",
+                    confirmText: "Tutup",
+                    showCancel: false
+                });
+                return;
+            }
+
+            state.currentStudent = selectedStudent;
+// ... existing code ... -->
+                    if (response.ok) {
+                        const resJson = await response.json();
+                        if (resJson.status === "success" || resJson.status === "duplicate") {
+                            syncSuccess = true;
+                        }
+                    }
+                } else {
+// ... existing code ... -->
